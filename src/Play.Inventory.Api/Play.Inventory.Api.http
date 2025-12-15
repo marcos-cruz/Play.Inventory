@@ -1,6 +1,22 @@
-@PlayInventoryApi_HostAddress = http://localhost:5004
+@PlayInventoryApi_HostAddress = http://localhost:5004/api/Itens
+@UserId = 3fa85f64-5717-4562-b3fc-2c963f66afa6
+@CatalogItemId = 7393b203-6a4d-4c3b-b5a1-1ab030b5a44d
 
-GET {{PlayInventoryApi_HostAddress}}/api/
+###
+### Obtém todos os itens de um usuário no seu inventário pelo seu Id
+###
+GET {{PlayInventoryApi_HostAddress}}/{{UserId}}
 Accept: application/json
 
 ###
+### Adiciona um novo item no invetário do jogador
+###
+POST {{PlayInventoryApi_HostAddress}}/
+Accept: application/json
+Content-Type: application/json
+
+{
+  "userId": "{{UserId}}",
+  "catalogItemId": "{{CatalogItemId}}",
+  "quantity": 0
+}
