@@ -2,6 +2,11 @@ using Play.Common.Repositories.Extensions;
 using Play.Inventory.Api.Clients;
 using Play.Inventory.Api.Entities;
 
+using Polly;
+
+const string CatalogResourceAddress = "https://localhost:5001";
+const int OneSecond = 1;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
@@ -14,10 +19,11 @@ builder.Services.AddControllers(options =>
 builder.Services.AddMongoDb()
                 .AddMongoRepository<InventoryItem>("inventoryItens");
 
-builder.Services.AddHttpClient<CatalogClient>(cliente =>
+builder.Services.AddHttpClient<CatalogClient>(client =>
 {
-    cliente.BaseAddress = new Uri("https://localhost:5001");
-});
+    client.BaseAddress = new Uri(CatalogResourceAddress);
+})
+.AddPolicyHandler(Policy.TimeoutAsync<HttpResponseMessage>(OneSecond));
 
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
