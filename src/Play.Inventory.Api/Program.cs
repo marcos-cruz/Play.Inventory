@@ -3,9 +3,12 @@ using Play.Inventory.Api.Clients;
 using Play.Inventory.Api.Entities;
 
 using Polly;
+using Polly.Timeout;
 
 const string CatalogResourceAddress = "https://localhost:5001";
 const int OneSecond = 1;
+const int RetryCount = 5;
+Random jitterer = new Random();
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -23,6 +26,18 @@ builder.Services.AddHttpClient<CatalogClient>(client =>
 {
     client.BaseAddress = new Uri(CatalogResourceAddress);
 })
+.AddTransientHttpErrorPolicy(builder => builder.Or<TimeoutRejectedException>().WaitAndRetryAsync(
+    RetryCount,
+    sleepDuration => TimeSpan.FromSeconds(Math.Pow(2, sleepDuration))
+                  + TimeSpan.FromMilliseconds(jitterer.Next(0, 1000)),
+    onRetry: (outcome, timespan, retryCount, retryAttempt) =>
+    {
+        //
+        // Aqui poder ser adicionado log da operação que está com instabilidade ou erro.
+        //
+        Console.WriteLine($"{nameof(CatalogClient)} is failing... Delaying for {timespan.TotalSeconds} seconds, then making retry {retryCount}/{RetryCount}");
+    }
+))
 .AddPolicyHandler(Policy.TimeoutAsync<HttpResponseMessage>(OneSecond));
 
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
