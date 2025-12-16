@@ -1,4 +1,5 @@
 using Play.Common.Repositories.Extensions;
+using Play.Inventory.Api.Clients;
 using Play.Inventory.Api.Entities;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -12,6 +13,11 @@ builder.Services.AddControllers(options =>
 
 builder.Services.AddMongoDb()
                 .AddMongoRepository<InventoryItem>("inventoryItens");
+
+builder.Services.AddHttpClient<CatalogClient>(cliente =>
+{
+    cliente.BaseAddress = new Uri("https://localhost:5001");
+});
 
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
