@@ -27,36 +27,8 @@ builder.Services.AddHttpClient<CatalogClient>(client =>
 {
     client.BaseAddress = new Uri(CatalogResourceAddress);
 })
-.AddTransientHttpErrorPolicy(builder => builder.Or<TimeoutRejectedException>().WaitAndRetryAsync(
-    RetryCount,
-    sleepDuration => TimeSpan.FromSeconds(Math.Pow(2, sleepDuration))
-                  + TimeSpan.FromMilliseconds(jitterer.Next(0, 1000)),
-    onRetry: (outcome, timespan, retryCount, retryAttempt) =>
-    {
-        //
-        // Aqui poder ser adicionado log da operação que está com instabilidade ou erro.
-        //
-        Console.WriteLine($"{nameof(CatalogClient)} is failing... Delaying for {timespan.TotalSeconds} seconds, then making retry {retryCount}/{RetryCount}");
-    }
-))
-.AddTransientHttpErrorPolicy(builder => builder.Or<TimeoutRejectedException>().CircuitBreakerAsync(
-    HandledEventsAllowedBeforeBreaking,
-    TimeSpan.FromSeconds(15),
-    onBreak: (outcome, timespan) =>
-    {
-        //
-        // Aqui poder ser adicionado log da operação que está com instabilidade ou erro.
-        //
-        Console.WriteLine($"{nameof(CatalogClient)} is failing... Opening the circuit for {timespan.TotalSeconds} seconds");
-    },
-    onReset: () =>
-    {
-        //
-        // Aqui poder ser adicionado log da operação que está com instabilidade ou erro.
-        //
-        Console.WriteLine($"{nameof(CatalogClient)} Closing the circuit");
-    }
-))
+.AddTransientHttpErrorPolicy(builder => ConfigureRetryTimeout(builder, RetryCount, jitterer))
+.AddTransientHttpErrorPolicy(builder => ConfigureCircuitBreaker(builder, HandledEventsAllowedBeforeBreaking))
 .AddPolicyHandler(Policy.TimeoutAsync<HttpResponseMessage>(OneSecond));
 
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
@@ -79,3 +51,41 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+static Polly.Retry.AsyncRetryPolicy<HttpResponseMessage> ConfigureRetryTimeout(PolicyBuilder<HttpResponseMessage> builder, int RetryCount, Random jitterer)
+{
+    return builder.Or<TimeoutRejectedException>().WaitAndRetryAsync(
+        RetryCount,
+        sleepDuration => TimeSpan.FromSeconds(Math.Pow(2, sleepDuration))
+                      + TimeSpan.FromMilliseconds(jitterer.Next(0, 1000)),
+        onRetry: (outcome, timespan, retryCount, retryAttempt) =>
+        {
+            //
+            // Aqui poder ser adicionado log da operação que está com instabilidade ou erro.
+            //
+            Console.WriteLine($"{nameof(CatalogClient)} is failing... Delaying for {timespan.TotalSeconds} seconds, then making retry {retryCount}/{RetryCount}");
+        }
+    );
+}
+
+static Polly.CircuitBreaker.AsyncCircuitBreakerPolicy<HttpResponseMessage> ConfigureCircuitBreaker(PolicyBuilder<HttpResponseMessage> builder, int HandledEventsAllowedBeforeBreaking)
+{
+    return builder.Or<TimeoutRejectedException>().CircuitBreakerAsync(
+        HandledEventsAllowedBeforeBreaking,
+        TimeSpan.FromSeconds(15),
+        onBreak: (outcome, timespan) =>
+        {
+            //
+            // Aqui poder ser adicionado log da operação que está com instabilidade ou erro.
+            //
+            Console.WriteLine($"{nameof(CatalogClient)} is failing... Opening the circuit for {timespan.TotalSeconds} seconds");
+        },
+        onReset: () =>
+        {
+            //
+            // Aqui poder ser adicionado log da operação que está com instabilidade ou erro.
+            //
+            Console.WriteLine($"{nameof(CatalogClient)} Closing the circuit");
+        }
+    );
+}
