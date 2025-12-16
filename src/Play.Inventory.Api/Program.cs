@@ -8,6 +8,7 @@ using Polly.Timeout;
 const string CatalogResourceAddress = "https://localhost:5001";
 const int OneSecond = 1;
 const int RetryCount = 5;
+const int HandledEventsAllowedBeforeBreaking = 3;
 Random jitterer = new Random();
 
 var builder = WebApplication.CreateBuilder(args);
@@ -36,6 +37,24 @@ builder.Services.AddHttpClient<CatalogClient>(client =>
         // Aqui poder ser adicionado log da operação que está com instabilidade ou erro.
         //
         Console.WriteLine($"{nameof(CatalogClient)} is failing... Delaying for {timespan.TotalSeconds} seconds, then making retry {retryCount}/{RetryCount}");
+    }
+))
+.AddTransientHttpErrorPolicy(builder => builder.Or<TimeoutRejectedException>().CircuitBreakerAsync(
+    HandledEventsAllowedBeforeBreaking,
+    TimeSpan.FromSeconds(15),
+    onBreak: (outcome, timespan) =>
+    {
+        //
+        // Aqui poder ser adicionado log da operação que está com instabilidade ou erro.
+        //
+        Console.WriteLine($"{nameof(CatalogClient)} is failing... Opening the circuit for {timespan.TotalSeconds} seconds");
+    },
+    onReset: () =>
+    {
+        //
+        // Aqui poder ser adicionado log da operação que está com instabilidade ou erro.
+        //
+        Console.WriteLine($"{nameof(CatalogClient)} Closing the circuit");
     }
 ))
 .AddPolicyHandler(Policy.TimeoutAsync<HttpResponseMessage>(OneSecond));
