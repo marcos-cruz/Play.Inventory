@@ -1,0 +1,32 @@
+using MassTransit;
+
+using Play.Catalog.Contracts;
+using Play.Common.Repositories;
+using Play.Inventory.Api.Entities;
+
+namespace Play.Inventory.Api.Consumers
+{
+    public class CatalogItemDeletedConsumer : IConsumer<CatalogItemDeleted>
+    {
+        private readonly IRepository<CatalogItem> _repository;
+
+        public CatalogItemDeletedConsumer(IRepository<CatalogItem> repository)
+        {
+            _repository = repository;
+        }
+
+        public async Task Consume(ConsumeContext<CatalogItemDeleted> context)
+        {
+            var message = context.Message;
+
+            var item = await _repository.GetByIdAsync(message.ItemId);
+
+            if (item is not null)
+            {
+                item.Deleted = true;
+
+                await _repository.UpdateAsync(item);
+            }
+        }
+    }
+}

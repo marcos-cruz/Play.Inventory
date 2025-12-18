@@ -1,24 +1,29 @@
+using Play.Catalog.Contracts;
 using Play.Inventory.Api.Entities;
 
 namespace Play.Inventory.Api.Mappers
 {
     public static class InventoryMapper
     {
-        public static InventoryItemDto AsDto(this InventoryItem inventoryItem, string name, string? description)
+        public static CatalogItem AsEntity(this CatalogItemCreated catalogItemCreated)
         {
-            return new InventoryItemDto(inventoryItem.CatalogItemId, name, description, inventoryItem.Quantity, inventoryItem.AcquiredDate);
+            return new CatalogItem()
+            {
+                Id = catalogItemCreated.ItemId,
+                CreatedDate = DateTimeOffset.UtcNow,
+                Name = catalogItemCreated.Name,
+                Description = catalogItemCreated.Description,
+            };
         }
 
-        public static InventoryItem AsEntity(this GrantItemDto grantItemDto)
+        public static CatalogItem AsEntity(this CatalogItemUpdated catalogItemUpdated)
         {
-            return new InventoryItem()
+            return new CatalogItem()
             {
-                Id = Guid.NewGuid(),
+                Id = catalogItemUpdated.ItemId,
                 CreatedDate = DateTimeOffset.UtcNow,
-                UserId = grantItemDto.UserId,
-                CatalogItemId = grantItemDto.CatalogItemId,
-                Quantity = grantItemDto.Quantity,
-                AcquiredDate = DateTimeOffset.UtcNow
+                Name = catalogItemUpdated.Name,
+                Description = catalogItemUpdated.Description,
             };
         }
     }
