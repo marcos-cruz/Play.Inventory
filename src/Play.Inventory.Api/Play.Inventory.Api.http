@@ -1,6 +1,6 @@
 @PlayInventoryApi_HostAddress = http://localhost:5004/api/Itens
 @UserId = 3fa85f64-5717-4562-b3fc-2c963f66afa6
-@CatalogItemId = 7393b203-6a4d-4c3b-b5a1-1ab030b5a44d
+@CatalogItemId = b502b9d6-024c-4902-b99b-f8b93e0a63fc
 
 ###
 ### Obtém todos os itens de um usuário no seu inventário pelo seu Id

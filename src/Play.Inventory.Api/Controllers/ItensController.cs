@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 
 using Play.Common.Repositories;
-using Play.Inventory.Api.Clients;
 using Play.Inventory.Api.Entities;
 using Play.Inventory.Api.Mappers;
 
@@ -11,13 +10,13 @@ namespace Play.Inventory.Api.Controllers
     [Route("api/[controller]")]
     public class ItensController : ControllerBase
     {
-        private readonly IRepository<InventoryItem> _repository;
-        private readonly CatalogClient _catalogClient;
+        private readonly IRepository<InventoryItem> _inventoryRepository;
+        private readonly IRepository<CatalogItem> _catalogRepository;
 
-        public ItensController(IRepository<InventoryItem> repository, CatalogClient catalogClient)
+        public ItensController(IRepository<InventoryItem> inventoryRepository, IRepository<CatalogItem> catalogRepository)
         {
-            _repository = repository;
-            _catalogClient = catalogClient;
+            _inventoryRepository = inventoryRepository;
+            _catalogRepository = catalogRepository;
         }
 
         [HttpGet("{userId}")]
@@ -28,49 +27,42 @@ namespace Play.Inventory.Api.Controllers
                 return BadRequest();
             }
 
-            var inventoryItensEntities = await _repository.GetAllAsync(item => item.UserId == userId);
-            if (inventoryItensEntities == null || inventoryItensEntities.Count == 0)
+            var inventoryItemEntities = await _inventoryRepository.GetAllAsync(item => item.UserId == userId);
+            if (inventoryItemEntities == null || inventoryItemEntities.Count == 0)
             {
                 return NotFound();
             }
 
-            var catalogItens = await _catalogClient.GetCatalogItensAsync();
+            var itemIds = inventoryItemEntities.Select(item => item.CatalogItemId);
+            var catalogItemEntities = await _catalogRepository.GetAllAsync(item => itemIds.Contains(item.Id));
 
-            if (catalogItens != null && catalogItens.Items != null)
+            var inventoryItemDtos = inventoryItemEntities.Select(inventoryItem =>
             {
-                var inventoryItensDtos = inventoryItensEntities.Select(inventoryItem =>
-                {
-                    var catalogItem = catalogItens.Items.Single(catalogItem => catalogItem.Id == inventoryItem.CatalogItemId);
+                var catalogItem = catalogItemEntities.Single(catalogItem => catalogItem.Id == inventoryItem.CatalogItemId);
+                return inventoryItem.AsDto(catalogItem.Name, catalogItem.Description);
+            });
 
-                    return inventoryItem.AsDto(catalogItem.Name, catalogItem.Description);
-                });
-
-                return Ok(inventoryItensDtos);
-            }
-
-            var itens = inventoryItensEntities.Select(item => item.AsDto("", ""));
-
-            return Ok(itens);
+            return Ok(inventoryItemDtos);
         }
 
         [HttpPost]
         public async Task<ActionResult> PostAsync(GrantItemDto grantItemDto)
         {
-            var inventoryItem = await _repository.GetAsync(item => item.UserId == grantItemDto.UserId
+            var inventoryItem = await _inventoryRepository.GetAsync(item => item.UserId == grantItemDto.UserId
                                                                    && item.CatalogItemId == grantItemDto.CatalogItemId);
 
             if (inventoryItem == null)
             {
                 inventoryItem = grantItemDto.AsEntity();
 
-                await _repository.CreateAsync(inventoryItem);
+                await _inventoryRepository.CreateAsync(inventoryItem);
             }
             else
             {
                 inventoryItem.Quantity += grantItemDto.Quantity;
                 inventoryItem.AcquiredDate = DateTimeOffset.UtcNow;
 
-                await _repository.UpdateAsync(inventoryItem);
+                await _inventoryRepository.UpdateAsync(inventoryItem);
             }
 
             return Ok();
