@@ -3,6 +3,7 @@ using Play.Common.Repositories.Extensions;
 using Play.Inventory.Api.Entities;
 
 var builder = WebApplication.CreateBuilder(args);
+const string AllowedOriginSetting = "AllowedOrigin";
 
 // Add services to the container.
 
@@ -32,6 +33,19 @@ if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
+
+    var allowedOriginSettings = builder.Configuration.GetSection(AllowedOriginSetting)
+                                                     .Get<string[]>();
+
+    if (allowedOriginSettings != null && allowedOriginSettings.Length > 0)
+    {
+        app.UseCors(builder =>
+        {
+            builder.WithOrigins(allowedOriginSettings)
+                   .AllowAnyHeader()
+                   .AllowAnyMethod();
+        });
+    }
 }
 
 app.UseHttpsRedirection();

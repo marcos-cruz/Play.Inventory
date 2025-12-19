@@ -19,7 +19,7 @@ namespace Play.Inventory.Api.Controllers
             _catalogRepository = catalogRepository;
         }
 
-        [HttpGet("{userId}")]
+        [HttpGet]
         public async Task<ActionResult<IEnumerable<InventoryItemDto>>> GetAsync(Guid userId)
         {
             if (userId == Guid.Empty)
